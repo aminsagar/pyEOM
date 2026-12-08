@@ -90,3 +90,7 @@ python -m pytest -q
 The test suite includes an exactly enumerable pool, seeded GA and NSGA-II runs, synthetic SAXS and multi-contrast SANS mixtures, and a CLI round trip.
 
 A public-data scoring check used the deposited KinA–Sda model and its fitted curves for one SAXS dataset and seven SANS contrasts. To reproduce the check, extract `Model/SC_4tr-*.fit` from `KinA-Sda_SANS.zip` inside the SASDHY3 archive. Use `sExp`, `iExp`, and `Err` as the measurement columns and `sExp` and `iFit` as the single model profile. Omit the trailing zero-filled row in the SAXS file. Set `ensemble_size` to 1 and fix each scale to 1 and background to 0 because these profiles are already fitted. The square root of each reported mean chi-square agrees with the corresponding deposited `ChiExp` to within 0.02. This check exercises scoring with experimental data and a single model. Ensemble recovery from a conformer pool is covered by the synthetic tests. [SASBDB KinA–Sda study](https://www.sasbdb.org/project/935/) · [Deposition paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC9912924/)
+
+## License
+
+pyEOM is available under the [MIT License](LICENSE).

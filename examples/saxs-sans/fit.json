@@ -1,0 +1,26 @@
+{
+  "ensemble_size": 4,
+  "datasets": [
+    {
+      "name": "saxs",
+      "kind": "saxs",
+      "experiment": "saxs-experiment.csv",
+      "profiles": "saxs-profiles.csv",
+      "scale": 1
+    },
+    {
+      "name": "sans_40",
+      "kind": "sans",
+      "experiment": "sans-experiment.csv",
+      "profiles": "sans-profiles.csv",
+      "scale": 1,
+      "metadata": {"d2o_fraction": 0.4}
+    }
+  ],
+  "properties": {
+    "shared": {
+      "compact": {"rg": 20, "dmax": 53},
+      "extended": {"rg": 27, "dmax": 78}
+    }
+  }
+}

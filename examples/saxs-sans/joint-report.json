@@ -1,0 +1,192 @@
+{
+  "ensemble_size": 4,
+  "q_unit": "A^-1",
+  "datasets": {
+    "saxs": {
+      "kind": "saxs",
+      "ensemble": "shared",
+      "weight": 1.0,
+      "metadata": {},
+      "q": [
+        0.02,
+        0.04,
+        0.06,
+        0.08,
+        0.1,
+        0.12
+      ],
+      "intensity": [
+        10.0,
+        7.75,
+        5.75,
+        3.75,
+        1.875,
+        0.875
+      ],
+      "sigma": [
+        0.2,
+        0.2,
+        0.2,
+        0.2,
+        0.2,
+        0.2
+      ]
+    },
+    "sans_40": {
+      "kind": "sans",
+      "ensemble": "shared",
+      "weight": 1.0,
+      "metadata": {
+        "d2o_fraction": 0.4
+      },
+      "q": [
+        0.02,
+        0.04,
+        0.06,
+        0.08,
+        0.1,
+        0.12
+      ],
+      "intensity": [
+        3.2,
+        2.125,
+        1.425,
+        0.725,
+        0.5125,
+        0.1125
+      ],
+      "sigma": [
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1
+      ]
+    }
+  },
+  "solutions": [
+    {
+      "objectives": {
+        "joint": 0.9114583333333336
+      },
+      "populations": {
+        "shared": {
+          "compact": 0.5,
+          "extended": 0.5
+        }
+      },
+      "fits": {
+        "saxs": {
+          "scale": 1.0,
+          "background": 0.0,
+          "mean_chi_square": 0.9114583333333334,
+          "predicted": [
+            10.0,
+            7.5,
+            5.5,
+            3.5,
+            1.75,
+            0.75
+          ],
+          "standardized_residual": [
+            0.0,
+            1.25,
+            1.25,
+            1.25,
+            0.625,
+            0.625
+          ]
+        },
+        "sans_40": {
+          "scale": 1.0,
+          "background": 0.0,
+          "mean_chi_square": 0.9114583333333338,
+          "predicted": [
+            3.2,
+            2.25,
+            1.55,
+            0.8500000000000001,
+            0.575,
+            0.17500000000000002
+          ],
+          "standardized_residual": [
+            0.0,
+            -1.25,
+            -1.25,
+            -1.250000000000001,
+            -0.625,
+            -0.6250000000000001
+          ]
+        }
+      },
+      "distributions": {
+        "shared": {
+          "dmax": [
+            {
+              "value": 53,
+              "weight": 0.5
+            },
+            {
+              "value": 78,
+              "weight": 0.5
+            }
+          ],
+          "rg": [
+            {
+              "value": 20,
+              "weight": 0.5
+            },
+            {
+              "value": 27,
+              "weight": 0.5
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "runs": [
+    {
+      "seed": 3757552657,
+      "solutions": [
+        {
+          "objectives": {
+            "joint": 0.9114583333333336
+          },
+          "populations": {
+            "shared": {
+              "compact": 0.5,
+              "extended": 0.5
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "length_unit": "angstrom",
+  "pool_distributions": {
+    "shared": {
+      "dmax": [
+        {
+          "value": 53,
+          "weight": 0.5
+        },
+        {
+          "value": 78,
+          "weight": 0.5
+        }
+      ],
+      "rg": [
+        {
+          "value": 20,
+          "weight": 0.5
+        },
+        {
+          "value": 27,
+          "weight": 0.5
+        }
+      ]
+    }
+  }
+}

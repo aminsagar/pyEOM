@@ -1,5 +1,7 @@
+import csv
 import itertools
 import json
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -138,11 +140,47 @@ def test_cli_reports_fits_and_distributions(tmp_path, monkeypatch):
     path = tmp_path / "fit.json"
     path.write_text(json.dumps(config))
     output = tmp_path / "report.json"
+    export_dir = tmp_path / "exports"
+    export_dir.mkdir()
     monkeypatch.chdir(tmp_path.parent)
-    assert main([str(path), "-o", str(output)]) == 0
+    assert main([str(path), "-o", str(output), "--export-dir", str(export_dir)]) == 0
     report = json.loads(output.read_text())
     assert report["solutions"][0]["fits"]["sample"]["mean_chi_square"] < 1e-24
     assert report["solutions"][0]["distributions"]["shared"]["rg"] == [
         {"value": 10, "weight": 1.0}
     ]
     assert len(report["pool_distributions"]["shared"]["rg"]) == 3
+    solution = export_dir / "solution-001"
+    with (solution / "001-sample.fit").open() as file:
+        assert file.readline().split()[:4] == ["sExp", "iExp", "Err", "iFit"]
+        np.testing.assert_allclose(
+            np.loadtxt(file), np.column_stack((Q, PROFILES[0], np.ones(len(Q)), PROFILES[0]))
+        )
+    with (solution / "001-shared-rg.csv").open(newline="") as file:
+        distribution = list(csv.DictReader(file))
+    assert [float(row["rg_angstrom"]) for row in distribution] == [10.0, 11.0, 12.0]
+    assert [float(row["selected_fraction"]) for row in distribution] == [1.0, 0.0, 0.0]
+    assert sum(float(row["pool_fraction"]) for row in distribution) == pytest.approx(1.0)
+
+
+def test_pareto_exports_all_curves_and_properties(tmp_path):
+    config = Path(__file__).resolve().parents[1] / "examples" / "saxs-sans" / "fit.json"
+    output = tmp_path / "export"
+    report_path = output / "report.json"
+    args = [str(config), "--pareto", "--runs", "1", "--export-dir", str(output), "-o", str(report_path)]
+    assert main(args) == 0
+    saved_report = report_path.read_text()
+    report = json.loads(saved_report)
+    assert len(report["solutions"]) == 3
+    for index, solution in enumerate(report["solutions"], 1):
+        folder = output / f"solution-{index:03d}"
+        assert {path.name for path in folder.iterdir()} == {
+            "001-saxs.fit", "002-sans_40.fit", "001-shared-rg.csv", "001-shared-dmax.csv"
+        }
+        assert np.loadtxt(folder / "002-sans_40.fit", skiprows=1)[:, 3] == pytest.approx(
+            solution["fits"]["sans_40"]["predicted"]
+        )
+    with pytest.raises(SystemExit) as error:
+        main(args)
+    assert error.value.code == 2
+    assert report_path.read_text() == saved_report

@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 from tempfile import NamedTemporaryFile
 
+from .export import export_report
 from .io import load_problem
 from .optimizers import fit
 from .reporting import make_report
@@ -30,6 +31,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Fit conformer ensembles to SAXS and SANS data")
     parser.add_argument("config", type=Path, help="JSON fit configuration")
     parser.add_argument("-o", "--output", type=Path, help="JSON report path (default: stdout)")
+    parser.add_argument("--export-dir", type=Path, help="write ATSAS .fit files and size-distribution CSVs")
     parser.add_argument("--pareto", action="store_true", help="use NSGA-II and return a Pareto front")
     parser.add_argument("--population", type=int, default=100)
     parser.add_argument("--generations", type=int, default=150)
@@ -43,7 +45,10 @@ def main(argv=None):
         optimizer = PymooOptimizer(args.population, args.generations)
         result = fit(problem, optimizer, pareto=args.pareto, runs=args.runs, seed=args.seed)
         report = make_report(problem, result, properties=properties)
-        _write_report(args.output, json.dumps(report, indent=2, allow_nan=False) + "\n")
+        output = json.dumps(report, indent=2, allow_nan=False) + "\n"
+        if args.export_dir is not None:
+            export_report(report, args.export_dir)
+        _write_report(args.output, output)
     except (ImportError, KeyError, OSError, RuntimeError, TypeError, ValueError) as error:
         parser.exit(2, f"pyeom: {error}\n")
     return 0

@@ -8,7 +8,7 @@ See the [user manual](docs/manual.md) for a complete walkthrough, configuration 
 
 ```sh
 python -m pip install .
-pyeom fit.json -o report.json
+pyeom fit.json -o report.json --export-dir fit-files
 pyeom fit.json --pareto -o pareto.json
 ```
 
@@ -58,6 +58,8 @@ A JSON configuration associates each measurement with its theoretical profiles. 
 - To export size distributions, add a `properties` mapping such as `{"sample":{"conf_001":{"rg":22.1,"dmax":64.0},"conf_002":{"rg":27.3,"dmax":79.0}}}`. Supply each requested property in angstroms for every conformer in that ensemble.
 
 The JSON report contains the populated conformers, fitted curves on the experimental grids, fitted scales and backgrounds, standardized residuals, and individual search results with their seeds. Compare independent runs and the pool-versus-selected size distributions, especially when several ensembles yield similar fits.
+
+Use `--export-dir` to also write one ATSAS-style `.fit` file per curve and one CSV per available size distribution. The [manual](docs/manual.md#export-to-atsas-and-csv) describes the file layout and columns.
 
 ## Python API
 

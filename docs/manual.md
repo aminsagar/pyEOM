@@ -83,6 +83,7 @@ In Pareto mode, each objective is either one dataset's score or the weighted mea
 | `--seed` | 0 | Base seed used to generate the individual run seeds. |
 | `--pareto` | Off | Return nondominated solutions for at least two objectives. |
 | `--output` / `-o` | Standard output | Write the JSON report to a file. |
+| `--export-dir` | Off | Also write `.fit` files and size-distribution CSVs to a new or empty directory. |
 
 If the whole candidate space fits in one population, pyEOM checks every ensemble. For larger spaces, use independent searches and look at whether scores and size distributions are stable across runs. A stochastic search can return different populations with similar fit quality.
 
@@ -94,6 +95,17 @@ If the whole candidate space fits in one population, pyEOM checks every ensemble
 - `pool_distributions` and per-solution `distributions` appear when structural properties are supplied. Pool values have equal probability per conformer. Solution probabilities follow the selected populations.
 
 Plot measured and predicted intensity against q, then inspect the standardized residuals on the same grid. Similar scores can support several populations, so use reproducible changes in ensemble properties when drawing structural conclusions.
+
+### Export to ATSAS and CSV
+
+```sh
+pyeom examples/saxs-sans/fit.json --runs 1 --export-dir results -o results/report.json
+```
+
+Each subdirectory corresponds to an entry in the JSON `solutions` list. `solution-001` is the first entry. With `--pareto`, each reported solution gets its own subdirectory.
+
+- `001-saxs.fit` and `002-sans_40.fit` are whitespace-delimited profiles. Their columns are q in inverse angstroms, measured intensity, experimental uncertainty, and fitted intensity on the experimental grid. The fitted intensity includes the scale and background. The header's `ChiExp` is the root-mean-square standardized residual, or the square root of the JSON `mean_chi_square`. Load the `.fit` files in SASPLOT or pass them to DATCMP. [ATSAS fit files](https://biosaxs-com.github.io/atsas/latest/file-formats/fit.html)
+- `001-shared-rg.csv` and `001-shared-dmax.csv` compare the pool and selected ensemble for each available property. Each row represents a distinct size in angstroms. The two fraction columns each sum to one, and sizes absent from the selected ensemble have a selected fraction of zero. The CSV preserves the original values so a spreadsheet or plotting program can use the same bin edges for both distributions. Supply `properties` in the configuration to produce these files.
 
 ## 7. Reproduce the public-data check
 

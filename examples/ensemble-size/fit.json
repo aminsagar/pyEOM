@@ -1,0 +1,40 @@
+{
+  "datasets": [
+    {
+      "name": "saxs",
+      "kind": "saxs",
+      "experiment": "saxs-experiment.csv",
+      "profiles": "saxs-profiles.csv",
+      "scale": 1
+    },
+    {
+      "name": "sans_40",
+      "kind": "sans",
+      "experiment": "sans-experiment.csv",
+      "profiles": "sans-profiles.csv",
+      "scale": 1,
+      "metadata": {
+        "d2o_fraction": 0.4
+      }
+    }
+  ],
+  "properties": {
+    "shared": {
+      "compact_a": {
+        "rg": 20,
+        "dmax": 53,
+        "cluster": "compact"
+      },
+      "compact_b": {
+        "rg": 20,
+        "dmax": 53,
+        "cluster": "compact"
+      },
+      "extended": {
+        "rg": 27,
+        "dmax": 78,
+        "cluster": "extended"
+      }
+    }
+  }
+}

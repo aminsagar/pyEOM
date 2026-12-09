@@ -40,10 +40,10 @@ Save the configuration as JSON. File paths are relative to that configuration, r
 
 | Top-level field | Meaning |
 |---|---|
-| `ensemble_size` | Required positive integer. The number of draws in each ensemble. IDs can be repeated. With 20 draws, populations change in steps of 5 percentage points. |
+| `ensemble_size` | Positive integer required for a fixed-size run unless `--ensemble-size` is supplied. Sets the number of draws in each ensemble. IDs can be repeated. With 20 draws, populations change in steps of 5 percentage points. |
 | `datasets` | Required list of dataset objects. Each dataset has a unique name. |
 | `objectives` | Optional map from objective names to lists of dataset names for Pareto mode. Each dataset must appear exactly once. The default gives each dataset its own objective. |
-| `properties` | Optional map of ensemble name to conformer ID to `rg` and/or `dmax`, in angstroms. Supply every requested property for every conformer in that ensemble. |
+| `properties` | Optional map of ensemble name to conformer ID to `rg` and/or `dmax`, in angstroms. A nonempty `cluster` label enables cluster-population comparisons in a sweep. Supply each requested field for every conformer in the ensemble. |
 
 | Dataset field | Meaning |
 |---|---|
@@ -77,6 +77,9 @@ In Pareto mode, each objective is either one dataset's score or the weighted mea
 
 | CLI option | Default | Effect |
 |---|---|---|
+| `--ensemble-size` | From the configuration | Number of conformer draws per ensemble. Overrides `ensemble_size` in the JSON. |
+| `--ensemble-sizes K ...` | Off | Run a sensitivity sweep over the listed distinct positive sizes. |
+| `--sweep-plots PATH` | Off | Save a PDF of the sweep diagnostics. |
 | `--population` | 100 | Number of candidate ensembles targeted per generation. |
 | `--generations` | 150 | Generation limit for each search. |
 | `--runs` | 3 | Number of independent searches. |
@@ -86,6 +89,27 @@ In Pareto mode, each objective is either one dataset's score or the weighted mea
 | `--export-dir` | Off | Also write `.fit` files and size-distribution CSVs to a new or empty directory. |
 
 If the whole candidate space fits in one population, pyEOM checks every ensemble. For larger spaces, use independent searches and look at whether scores and size distributions are stable across runs. A stochastic search can return different populations with similar fit quality.
+
+### Ensemble-size sensitivity
+
+In a sweep, pyEOM uses the same prepared datasets, profile pools, nuisance-parameter settings, and objective definitions at every size. Set `--population`, `--generations`, `--runs` and `--seed` as you would for a fixed-size fit. To run the included [example](../examples/ensemble-size/fit.json) and generate plots:
+
+```sh
+python -m pip install '.[plots]'
+pyeom examples/ensemble-size/fit.json --ensemble-sizes 3 4 6 10 --runs 3 \
+  --seed 81 -o sweep.json --sweep-plots sweep.pdf
+pyeom examples/ensemble-size/fit.json --ensemble-sizes 3 4 6 10 --runs 3 \
+  --seed 81 --pareto -o pareto-sweep.json --sweep-plots pareto-sweep.pdf
+```
+
+The example uses two conformers with identical scattering profiles and a third extended conformer. The synthetic curves prefer extended fractions of 0.37 and 0.46. Three draws allow an extended fraction of 1/3, while four draws allow 1/4 or 1/2. A larger K adds attainable weights only when its grid contains the smaller grid, as with K and 2K. Fit quality can vary between intermediate sizes even with exact search.
+
+- `results` contains the merged solutions and the individual runs at each size. Each run records its seed, fit scores and populations, elapsed search time, objective evaluations, and a generation trace. The exact-search path reports its evaluation count at generation zero. Evolutionary evaluation counts come from the optimizer and exclude rescoring during report creation. Trace minima are recorded separately for each objective and may come from different solutions.
+- Compare the unique conformer count with the effective size, (1 / \sum_i w_i^2). Ensemble size K is the number of draws, unique conformers count distinct IDs with positive weights, and effective size describes how evenly weights are shared. None of these counts identifies how many physical states are present.
+- When size properties are supplied, compare the population-weighted (R_g) and (D_\mathrm{max}) distributions. The report includes one-dimensional Wasserstein distances in angstroms from each merged solution to the nearest distribution among the smallest-size solutions. If cluster labels are supplied, the report includes cluster fractions and the minimum total variation distance against the same reference set. A minimum is computed independently for each property and ensemble.
+- In Pareto mode, compare fronts in their original objective coordinates. With `--export-dir`, the fit files and distribution CSVs are under `size-NNN/solution-NNN/`.
+
+A grid such as `5 10 20 30 50 75 100` is a starting point for exploratory work. Compare independent runs and repeat with a larger search budget if their results vary. Similar scores across sizes may reflect search convergence, pool limitations, or uncertainty in the data or scattering model. Check whether the structural distributions are stable before interpreting a plateau.
 
 ## 6. Read the output
 
@@ -114,3 +138,5 @@ The [KinA–Sda SASBDB entry](https://www.sasbdb.org/data/SASDHY3/) includes one
 ## 8. Use pyEOM from Python
 
 Construct `Dataset` objects, pass them to `FitProblem`, and call `fit(problem)`. The [Python API example](../README.md#python-api) demonstrates the array format and how to recover populations. To integrate another optimizer, implement `search(problem, *, pareto, seed)` and return candidate index vectors. The scorer and ensemble encoding are shared across backends.
+
+To compare draw counts from Python, import `sweep_ensemble_sizes` from `pyeom.sensitivity` and call `sweep_ensemble_sizes(problem, [5, 10, 20], runs=3, seed=81)`. Add `pareto=True` to return a front per size, and `properties=properties` to include structural comparisons.

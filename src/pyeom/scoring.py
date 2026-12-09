@@ -1,6 +1,7 @@
 """Vectorized scattering predictions and uncertainty-weighted scoring."""
 
-from dataclasses import dataclass
+from copy import copy
+from dataclasses import dataclass, replace
 from typing import Mapping, Sequence
 
 import numpy as np
@@ -116,6 +117,22 @@ class FitProblem:
     @property
     def objective_names(self):
         return tuple(self._groups)
+
+    @property
+    def objective_groups(self):
+        return {name: [self.datasets[index].name for index in indices]
+                for name, indices in self._groups.items()}
+
+    def with_ensemble_size(self, size):
+        """Reuse the prepared scattering matrices with a different draw count."""
+        resized = copy(self)
+        resized.space = replace(self.space, size=size)
+        prepared = []
+        for item in self._prepared:
+            group = item.columns.start // self.space.size
+            prepared.append(replace(item, columns=slice(group * size, (group + 1) * size)))
+        resized._prepared = tuple(prepared)
+        return resized
 
     def evaluate(self, candidates, *, pareto=False):
         draws = np.atleast_2d(candidates)

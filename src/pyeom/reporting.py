@@ -9,6 +9,16 @@ def _distribution(metadata, weights, prop):
     return [{"value": value, "weight": mass} for value, mass in sorted(masses.items())]
 
 
+def size_distributions(properties, populations):
+    return {
+        group: {
+            prop: _distribution(metadata, populations[group], prop)
+            for prop in sorted(next(iter(metadata.values())).keys() & {"rg", "dmax"})
+        }
+        for group, metadata in properties.items()
+    }
+
+
 def _candidate(problem, objective_names, candidate, scores):
     return {
         "objectives": dict(zip(objective_names, scores.tolist())),
@@ -61,16 +71,8 @@ def make_report(problem, result, *, properties=None):
 
     if properties:
         report["length_unit"] = "angstrom"
-        report["pool_distributions"] = {}
-        for group, metadata in properties.items():
-            pool = dict.fromkeys(metadata, 1 / len(metadata))
-            props = sorted(next(iter(metadata.values())))
-            report["pool_distributions"][group] = {
-                prop: _distribution(metadata, pool, prop) for prop in props
-            }
-            for solution in report["solutions"]:
-                solution.setdefault("distributions", {})[group] = {
-                    prop: _distribution(metadata, solution["populations"][group], prop)
-                    for prop in props
-                }
+        pool = {group: dict.fromkeys(metadata, 1 / len(metadata)) for group, metadata in properties.items()}
+        report["pool_distributions"] = size_distributions(properties, pool)
+        for solution in report["solutions"]:
+            solution["distributions"] = size_distributions(properties, solution["populations"])
     return report

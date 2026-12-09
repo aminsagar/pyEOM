@@ -30,8 +30,21 @@ def _write_distribution(path, prop, pool, selected):
             writer.writerow((point["value"], point["weight"], selected_weights.get(point["value"], 0.0)))
 
 
+def _write_solutions(report, directory, solutions):
+    for index, solution in enumerate(solutions, 1):
+        target = directory / f"solution-{index:03d}"
+        target.mkdir()
+        for curve_index, (name, dataset) in enumerate(report["datasets"].items(), 1):
+            path = target / f"{_file_stem(curve_index, name)}.fit"
+            _write_fit(path, dataset, solution["fits"][name])
+        for group_index, (name, properties) in enumerate(solution.get("distributions", {}).items(), 1):
+            for prop, selected in properties.items():
+                path = target / f"{_file_stem(group_index, name)}-{prop}.csv"
+                _write_distribution(path, prop, report["pool_distributions"][name][prop], selected)
+
+
 def export_report(report, directory):
-    """Write one directory per reported solution to a new or empty destination."""
+    """Write the reported solutions to a new or empty destination."""
     directory = Path(directory)
     if directory.exists() and (not directory.is_dir() or any(directory.iterdir())):
         raise ValueError(f"Export destination must be a new or empty directory: {directory}")
@@ -41,16 +54,13 @@ def export_report(report, directory):
     with TemporaryDirectory(prefix=".pyeom-export-", dir=directory.parent) as temporary:
         staging = Path(temporary) / "results"
         staging.mkdir()
-        for index, solution in enumerate(report["solutions"], 1):
-            target = staging / f"solution-{index:03d}"
-            target.mkdir()
-            for curve_index, (name, dataset) in enumerate(report["datasets"].items(), 1):
-                path = target / f"{_file_stem(curve_index, name)}.fit"
-                _write_fit(path, dataset, solution["fits"][name])
-            for group_index, (name, properties) in enumerate(solution.get("distributions", {}).items(), 1):
-                for prop, selected in properties.items():
-                    path = target / f"{_file_stem(group_index, name)}-{prop}.csv"
-                    _write_distribution(path, prop, report["pool_distributions"][name][prop], selected)
+        if "results" in report:
+            for result in report["results"]:
+                target = staging / f"size-{result['ensemble_size']:03d}"
+                target.mkdir()
+                _write_solutions(report, target, result["solutions"])
+        else:
+            _write_solutions(report, staging, report["solutions"])
         if directory.is_dir():
             directory.rmdir()
         staging.rename(directory)

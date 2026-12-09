@@ -184,3 +184,22 @@ def test_pareto_exports_all_curves_and_properties(tmp_path):
         main(args)
     assert error.value.code == 2
     assert report_path.read_text() == saved_report
+
+
+@pytest.mark.parametrize("configured_size", [4, None])
+def test_cli_ensemble_size_override(tmp_path, capsys, configured_size):
+    example = Path(__file__).resolve().parents[1] / "examples" / "saxs-sans" / "fit.json"
+    config = json.loads(example.read_text())
+    for dataset in config["datasets"]:
+        for field in ("experiment", "profiles"):
+            dataset[field] = str(example.parent / dataset[field])
+    if configured_size is None:
+        del config["ensemble_size"]
+    else:
+        config["ensemble_size"] = configured_size
+    path = tmp_path / "fit.json"
+    path.write_text(json.dumps(config))
+    assert main([str(path), "--ensemble-size", "1", "--runs", "1"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["ensemble_size"] == 1
+    assert list(report["solutions"][0]["populations"]["shared"].values()) == [1.0]

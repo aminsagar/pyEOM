@@ -10,10 +10,11 @@ readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
-dependencies = ["numpy>=1.26", "pymoo>=0.6.1.6,<0.7"]
+dependencies = ["numpy>=1.26", "pymoo>=0.6.1.6,<0.7", "scipy>=1.11"]
 
 [project.optional-dependencies]
 test = ["pytest>=8"]
+plots = ["matplotlib>=3.6"]
 
 [project.scripts]
 pyeom = "pyeom.cli:main"

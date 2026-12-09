@@ -73,10 +73,16 @@ class PymooOptimizer:
                 raise ValueError(f"{label} must be an integer of at least {minimum}")
 
     def search(self, problem, *, pareto, seed):
+        return self._search(problem, pareto=pareto, seed=seed, trace=None)[0]
+
+    def search_with_diagnostics(self, problem, *, pareto, seed):
+        return self._search(problem, pareto=pareto, seed=seed, trace=[])
+
+    def _search(self, problem, *, pareto, seed, trace):
         # If all candidates fit in one population, score the exact search space.
         exhaustive = _small_pool(problem.space, self.population)
         if exhaustive is not None:
-            return exhaustive
+            return exhaustive, {"method": "exhaustive", "evaluations": len(exhaustive), "generations": 0}
         algorithm = (NSGA2 if pareto else GA)(
             pop_size=self.population,
             sampling=_Sampling(),
@@ -84,10 +90,23 @@ class PymooOptimizer:
             mutation=_Mutation(),
             eliminate_duplicates=True,
         )
+        def record(state):
+            trace.append({
+                "generation": int(state.n_gen),
+                "evaluations": int(state.evaluator.n_eval),
+                "objective_minima": state.opt.get("F").min(axis=0).tolist(),
+            })
+
+        options = {} if trace is None else {"callback": record}
         result = minimize(
             _Problem(problem, pareto), algorithm, ("n_gen", self.generations),
-            seed=seed, verbose=False,
+            seed=seed, verbose=False, **options,
         )
         if result.X is None:
             raise RuntimeError("pymoo returned no feasible ensemble")
-        return np.atleast_2d(result.X)
+        return np.atleast_2d(result.X), {
+            "method": "nsga2" if pareto else "ga",
+            "evaluations": int(result.algorithm.evaluator.n_eval),
+            "generations": len(trace) if trace is not None else None,
+            "trace": trace,
+        }

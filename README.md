@@ -14,6 +14,10 @@ pyeom fit.json --pareto -o pareto.json
 
 Use `--runs`, `--seed`, `--population`, and `--generations` to control the search. The defaults are three independent runs, seed zero, a population of 100, and 150 generations. When all possible ensembles fit in one population, pyEOM evaluates the full search space. A Pareto report pools and filters the nondominated solutions returned by the independent runs.
 
+Set `ensemble_size` in the JSON configuration or pass `--ensemble-size 20` on the command line. The flag takes precedence. With 20 draws, conformer populations change in steps of 5 percentage points.
+
+Use `--ensemble-sizes 5 10 20 30` to compare several draw counts with the same inputs. The [ensemble-size sensitivity guide](docs/manual.md#ensemble-size-sensitivity) includes a reproducible example, an optional plot PDF, and guidance on interpreting the results.
+
 The [SAXS/SANS example](examples/saxs-sans/fit.json) includes measured and theoretical CSVs for a synthetic two-conformer pool. Run it with `pyeom examples/saxs-sans/fit.json --runs 1`, or add `--pareto` to see the trade-off between the two experiments. The [joint report](examples/saxs-sans/joint-report.json) and [Pareto report](examples/saxs-sans/pareto-report.json) are included.
 
 ## Input

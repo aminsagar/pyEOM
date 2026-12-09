@@ -55,8 +55,8 @@ def _dataset(directory, config):
     )
 
 
-def load_problem(path):
-    """Return the fit problem and optional structural properties by ensemble."""
+def load_problem(path, *, ensemble_size=None):
+    """Load the fit problem and properties, optionally overriding the ensemble size."""
     path = Path(path)
     with path.open(encoding="utf-8") as file:
         config = json.load(file)
@@ -65,8 +65,12 @@ def load_problem(path):
     unknown = set(config) - {"datasets", "ensemble_size", "objectives", "properties"}
     if unknown:
         raise ValueError(f"Unknown configuration fields: {', '.join(sorted(unknown))}")
+    if ensemble_size is None:
+        if "ensemble_size" not in config:
+            raise ValueError("Set ensemble_size in the configuration or use --ensemble-size")
+        ensemble_size = config["ensemble_size"]
     datasets = [_dataset(path.parent, dataset) for dataset in config["datasets"]]
-    problem = FitProblem(datasets, config["ensemble_size"], config.get("objectives"))
+    problem = FitProblem(datasets, ensemble_size, config.get("objectives"))
     properties = config.get("properties", {})
     if not isinstance(properties, dict):
         raise ValueError("Properties must map ensemble names to conformer metadata")
@@ -77,9 +81,13 @@ def load_problem(path):
         if not isinstance(metadata, dict) or set(metadata) != set(ids):
             raise ValueError(f"Properties for {group} must list every conformer exactly once")
         for conformer, values in metadata.items():
-            if not isinstance(values, dict) or set(values) - {"rg", "dmax"}:
-                raise ValueError(f"Properties for {conformer} may include rg and dmax")
-            for value in values.values():
+            if not isinstance(values, dict) or set(values) - {"rg", "dmax", "cluster"}:
+                raise ValueError(f"Properties for {conformer} may include rg, dmax and cluster")
+            for prop, value in values.items():
+                if prop == "cluster":
+                    if not isinstance(value, str) or not value.strip():
+                        raise ValueError(f"Cluster for {conformer} must be a nonempty string")
+                    continue
                 if isinstance(value, bool) or not isinstance(value, (int, float)) or not np.isfinite(value) or value < 0:
                     raise ValueError(f"Properties for {conformer} must be finite nonnegative lengths")
         if len({frozenset(values) for values in metadata.values()}) > 1:
